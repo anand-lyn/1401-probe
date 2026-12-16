@@ -44,12 +44,9 @@ say "root filesystem"
 apk --root "$R" --initdb --arch x86_64 --keys-dir /etc/apk/keys --repositories-file /etc/apk/repositories \
     --no-cache --no-scripts -q add alpine-baselayout busybox busybox-binsh musl kmod python3 pciutils hwdata-pci \
     hwdata-usb usbutils dmidecode lsblk lscpu blkid kbd font-terminus
-# --no-scripts: under Rosetta (colima on Apple silicon) no x86 binary can run inside a chroot without /proc,
-# so apk's install scripts died with signal 5. The only one the image needs is busybox's applet links: made here
-# from the build container's own busybox, which is the same package version.
-BBH=$(apk list --installed busybox 2>/dev/null | cut -d' ' -f1); BBR=$(apk --root "$R" list --installed busybox 2>/dev/null | cut -d' ' -f1)
-[ -n "$BBH" ] && [ "$BBH" = "$BBR" ] || { echo "error: busybox differs (container '$BBH', image '$BBR'): the applet list would be wrong"; exit 1; }
-for a in $(/bin/busybox --list-full); do
+# --no-scripts: apk's install scripts cannot run in a chroot without /proc. Create BusyBox's applet links from
+# the target root's binary so repository updates cannot make the build container's applet list stale.
+for a in $(LD_LIBRARY_PATH="$R/usr/lib:$R/lib" "$R/bin/busybox" --list-full); do
 	[ -e "$R/$a" ] || [ -L "$R/$a" ] || { mkdir -p "$R/$(dirname "$a")"; ln -s /bin/busybox "$R/$a"; }
 done
 [ -x "$R/bin/busybox" ] || { echo "error: no busybox in the root filesystem"; exit 1; }
