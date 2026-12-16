@@ -42,7 +42,8 @@ echo "$PACKS" | while read -r VER KIND ARCHS SUM; do
 	fi
 	mkdir -p /work/out/nvbuild
 	if ! mkdir "/work/out/nvbuild/$VER.lock" 2>/dev/null; then echo "$NAME: another run is building it, skipped here"; continue; fi
-	trap 'rmdir /work/out/nvbuild/*.lock 2>/dev/null' EXIT
+	LOCK="/work/out/nvbuild/$VER.lock"
+	trap 'rmdir "$LOCK" 2>/dev/null || true' EXIT
 	rm -f "$PK" "$STAMP" "$OUT/$NAME.failed"
 	say "$NAME"
 	RUN="/work/out/nvdl/NVIDIA-Linux-x86_64-$VER.run"
@@ -77,7 +78,7 @@ echo "$PACKS" | while read -r VER KIND ARCHS SUM; do
 		echo "  $NAME does NOT build on kernel $V (log: $OUT/$NAME.build.log); its cards use nouveau"
 		tail -5 "$OUT/$NAME.build.log"
 		echo "$V $KEY" > "$OUT/$NAME.failed"
-		rmdir "/work/out/nvbuild/$VER.lock"
+		rmdir "$LOCK"
 		continue
 	fi
 	S=/tmp/nv/stage-$VER
@@ -109,7 +110,7 @@ EOF
 	tar -C "$S" -cf - . | xz -6 -T0 > "$PK.part"
 	mv "$PK.part" "$PK"
 	echo "$V $KEY" > "$STAMP"
-	rmdir "/work/out/nvbuild/$VER.lock"
+	rmdir "$LOCK"
 	ls -la "$PK"
 	rm -rf "$X" "$S"
 done
