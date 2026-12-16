@@ -20,6 +20,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Cache NVIDIA installers
+        uses: actions/cache@v4
+        with:
+          path: out/nvdl
+          key: nvidia-installers-${{ runner.os }}-${{ hashFiles('probe/image/nvpack.sh') }}
+          restore-keys: nvidia-installers-${{ runner.os }}-
+
       - name: Configure release checks
         if: startsWith(github.ref, 'refs/tags/v')
         env:
