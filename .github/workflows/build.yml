@@ -1,0 +1,33 @@
+name: Build
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build all artifacts
+        run: ./build.sh all
+        env:
+          NM_ALLOW_NO_PRIVATE: "1"
+          NM_ALLOW_NO_SEAL: "1"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: 1401-probe-${{ github.sha }}
+          path: |
+            out/1401-probe.img
+            out/usb/**
+            out/windows/1401-Probe-Setup.exe
+          if-no-files-found: error
+          retention-days: 14
